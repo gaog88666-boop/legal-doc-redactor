@@ -11,9 +11,11 @@ A **local-first** Microsoft Word Add-in for redacting sensitive information from
 
 ### Screenshots
 
-| Chinese UI | English UI |
-|---|---|
-| ![Chinese UI](screenshots/screenshot-zh.png) | ![English UI](screenshots/screenshot-en.png) |
+**English UI**
+![English UI](screenshots/screenshot-en.png)
+
+**Chinese UI**
+![Chinese UI](screenshots/screenshot-zh.png)
 
 ### How It Works
 
@@ -145,9 +147,11 @@ rm ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml
 
 ### 截图
 
-| 中文界面 | 英文界面 |
-|---|---|
-| ![中文界面](screenshots/screenshot-zh.png) | ![英文界面](screenshots/screenshot-en.png) |
+**中文界面**
+![中文界面](screenshots/screenshot-zh.png)
+
+**英文界面**
+![英文界面](screenshots/screenshot-en.png)
 
 ### 工作原理
 

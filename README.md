@@ -1,308 +1,259 @@
-# 法律文件脱密工具 — 安装与使用指南
+# Legal Doc Redactor — Word Add-in
 
-> 一款运行在 Microsoft Word 中的本地脱密插件。所有数据处理均在你的电脑本地完成，敏感信息绝不上传至任何服务器。
-
----
-
-## 目录
-
-1. [环境要求](#1-环境要求)
-2. [安装步骤 — Mac](#2-安装步骤--mac)
-3. [安装步骤 — Windows](#3-安装步骤--windows)
-4. [每次使用时启动](#4-每次使用时启动)
-5. [四步工作流程](#5-四步工作流程)
-6. [常见问题](#6-常见问题)
-7. [卸载方法](#7-卸载方法)
+[English](#english) | [中文](#中文)
 
 ---
 
-## 1. 环境要求
+<a name="english"></a>
+## English
+
+A **local-first** Microsoft Word Add-in for redacting sensitive information from legal documents before sending them to AI tools (translation, proofreading, legal analysis). All data processing happens on your computer — nothing is uploaded to any server.
+
+### How It Works
+
+1. **Detect** — Auto-scan the document with regex rules + local AI (NER model) to identify sensitive entities: names, companies, amounts, dates, phone numbers, ID numbers, addresses, emails
+2. **Redact** — Replace sensitive text with placeholders (e.g. `[Person A]`, `[Company B]`, `[Amount C]`) using Word's native Track Changes (Redline) mode
+3. **Send to AI** — Copy the redacted text to Claude / ChatGPT for translation or analysis
+4. **Restore** — Paste the AI response back into the add-in; it replaces all placeholders with the original values
+
+### Requirements
+
+| | |
+|---|---|
+| OS | macOS 11+ or Windows 10/11 |
+| Word | Microsoft 365 or Office 2021+ (must be signed in) |
+| Node.js | v18 or above |
+| Network | Only needed for first-time setup |
+
+### Installation — Mac
+
+**1. Install Node.js**
+
+Download the LTS installer from [nodejs.org](https://nodejs.org) and follow the prompts.
+
+**2. Install dependencies**
+
+```bash
+cd "/path/to/word-redactor"
+npm install
+```
+
+**3. Trust the local HTTPS certificate**
+
+```bash
+open "/path/to/word-redactor/certs/localhost.crt"
+```
+
+In Keychain Access: add to **Login** keychain → double-click the `localhost` cert → expand **Trust** → set to **Always Trust** → confirm with your Mac password.
+
+**4. Load the add-in into Word (first time only)**
+
+```bash
+mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
+cp "/path/to/word-redactor/manifest.xml" \
+   ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
+```
+
+### Installation — Windows
+
+**1. Install Node.js**
+
+Download the LTS installer from [nodejs.org](https://nodejs.org) and follow the prompts.
+
+**2. Install dependencies**
+
+```cmd
+cd "C:\path\to\word-redactor"
+npm install
+```
+
+**3. Trust the local HTTPS certificate**
+
+Double-click `certs\localhost.crt` → Install Certificate → Current User → Place in **Trusted Root Certification Authorities** → Yes.
+
+**4. Add the add-in to Word (first time only)**
+
+Word → File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs → paste the project folder path → Add Catalog → check "Show in Menu" → OK → restart Word.
+
+### Starting the Server
+
+Run this every time before opening Word:
+
+**Mac:**
+```bash
+cd "/path/to/word-redactor"
+node server.js
+```
+
+**Windows:**
+```cmd
+cd "C:\path\to\word-redactor"
+node server.js
+```
+
+Keep the terminal window open while using the add-in. Press `Ctrl+C` to stop when done.
+
+Then in Word: **Insert → Add-ins → My Add-ins** → select **Legal Doc Redactor**.
+
+### Placeholder Format
+
+| Category | Placeholder |
+|---|---|
+| Person | `[Person A]`, `[Person B]` |
+| Company / Org | `[Company A]`, `[Org B]` |
+| Amount | `[Amount A]` |
+| Date | `[Date A]` |
+| Phone | `[Phone A]` |
+| ID Number | `[ID A]` |
+| Address | `[Address A]` |
+| Email | `[Email A]` |
+| Other | `[Info A]` |
+
+Same source text always maps to the same placeholder throughout the document.
+
+### Restore Safety
+
+When you click **Copy (with prompt)**, the add-in prepends an instruction to the text asking the AI to preserve all `[...]` placeholders unchanged. Before restoring, the add-in checks whether any placeholders were accidentally translated or modified and warns you if so.
+
+### Privacy
+
+- No network calls — the document and mapping table never leave your machine
+- The local AI model (Transformers.js) runs entirely in the browser after a one-time ~180 MB download
+- The local server binds to `127.0.0.1` only — not accessible from other devices
+
+### Uninstall
+
+**Mac:**
+```bash
+rm ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml
+```
+
+**Windows:** Remove the trusted catalog in Word Trust Center settings, then delete the project folder.
+
+---
+
+<a name="中文"></a>
+## 中文
+
+一款**本地运行**的 Microsoft Word 插件，用于在将法律文件发送给 AI 工具（翻译、润色、法律分析）之前，对敏感信息进行脱密处理。所有数据均在本地电脑处理，敏感信息绝不上传至任何服务器。
+
+### 工作原理
+
+1. **识别** — 使用正则规则 + 本地 AI（NER 模型）自动扫描文档，识别人名、公司名、金额、日期、手机号、证件号、地址、邮箱等敏感信息
+2. **脱密** — 利用 Word 原生修订模式（Redline），将敏感词替换为占位符（如 `[人名A]`、`[公司B]`、`[金额C]`）
+3. **发给 AI** — 将脱密文本复制到 Claude / ChatGPT 进行翻译或分析
+4. **还原** — 将 AI 回复粘贴回插件，自动将占位符替换为原始真实内容
+
+### 环境要求
 
 | 要求 | 说明 |
 |------|------|
 | 操作系统 | macOS 11+ 或 Windows 10/11 |
-| Word 版本 | Microsoft 365 或 Office 2021 及以上（需已登录微软账号） |
+| Word 版本 | Microsoft 365 或 Office 2021+（需已登录微软账号） |
 | Node.js | v18 及以上 |
-| 网络 | 仅首次安装时需要；日常使用完全离线 |
+| 网络 | 仅首次安装时需要 |
 
----
+### 安装步骤 — Mac
 
-## 2. 安装步骤 — Mac
+**1. 安装 Node.js**
 
-### 步骤一：安装 Node.js
+访问 [nodejs.org](https://nodejs.org)，下载 LTS 版本安装包，按提示完成安装。
 
-1. 打开浏览器，访问 **https://nodejs.org**
-2. 点击绿色的 **"LTS（推荐版本）"** 按钮下载 `.pkg` 安装包
-3. 双击安装包，一路点"继续"完成安装
-4. 打开**终端**（按 `Command + 空格`，搜索"终端"并打开）
-5. 输入以下命令验证：
-   ```
-   node -v
-   ```
-   显示类似 `v20.x.x` 的版本号即表示成功
-
-### 步骤二：安装插件依赖
-
-在终端中输入（将路径中的 `你的用户名` 替换为你的 Mac 用户名，不确定可先输入 `whoami` 查看）：
+**2. 安装插件依赖**
 
 ```bash
-cd "/Users/你的用户名/Claude Code/word-redactor"
+cd "/path/to/word-redactor"
 npm install
 ```
 
-等待完成，出现光标且无报错即可。
-
-### 步骤三：信任本地 HTTPS 证书
+**3. 信任本地 HTTPS 证书**
 
 ```bash
-open "/Users/你的用户名/Claude Code/word-redactor/certs/localhost.crt"
+open "/path/to/word-redactor/certs/localhost.crt"
 ```
 
-1. 系统打开**钥匙串访问**，弹出"添加证书"对话框
-2. "添加到钥匙串"选 **"登录"**，点"添加"
-3. 在左侧栏点击 **"登录"**，右侧找到 **"localhost"** 证书
-4. 双击该证书 → 展开**"信任"** → 将"使用此证书时"改为 **"始终信任"**
-5. 关闭窗口，输入 Mac 开机密码确认
+在钥匙串访问中：添加到"登录"钥匙串 → 双击 `localhost` 证书 → 展开"信任" → 改为"始终信任" → 输入 Mac 开机密码确认。
 
-### 步骤四：在 Word 中加载插件
-
-**4a. 启动本地服务器**（每次使用前都需要）
-
-```bash
-cd "/Users/你的用户名/Claude Code/word-redactor"
-node server.js
-```
-
-看到 `✅ HTTPS 服务器已启动` 后，**保持此终端窗口开着**。
-
-**4b. 复制插件清单文件**（仅首次）
+**4. 在 Word 中加载插件（仅首次）**
 
 ```bash
 mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
-cp "/Users/你的用户名/Claude Code/word-redactor/manifest.xml" \
+cp "/path/to/word-redactor/manifest.xml" \
    ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
 ```
 
-**4c. 在 Word 中打开插件**
+### 安装步骤 — Windows
 
-1. 完全退出并重新打开 Word（菜单栏 → Word → 退出 Word）
-2. 打开任意 `.docx` 文件
-3. 顶部菜单：**插入** → **加载项** → **我的加载项**
-4. 找到 **"法律文件脱密工具"**，点击即可打开侧边栏
+**1. 安装 Node.js**
 
----
+访问 [nodejs.org](https://nodejs.org)，下载 LTS 版本安装包，按提示完成安装。
 
-## 3. 安装步骤 — Windows
-
-### 步骤一：安装 Node.js
-
-1. 打开浏览器，访问 **https://nodejs.org**
-2. 点击绿色的 **"LTS（推荐版本）"** 按钮下载 `.msi` 安装包
-3. 双击安装包，一路点"Next"完成安装（保持默认选项即可）
-4. 打开**命令提示符**（按 `Win + R`，输入 `cmd`，回车）
-5. 输入以下命令验证：
-   ```
-   node -v
-   ```
-   显示类似 `v20.x.x` 的版本号即表示成功
-
-### 步骤二：安装插件依赖
-
-在命令提示符中输入（将路径替换为你实际的项目路径）：
+**2. 安装插件依赖**
 
 ```cmd
-cd "C:\Users\你的用户名\Claude Code\word-redactor"
+cd "C:\path\to\word-redactor"
 npm install
 ```
 
-等待完成，出现光标且无报错即可。
+**3. 信任本地 HTTPS 证书**
 
-### 步骤三：信任本地 HTTPS 证书
+双击 `certs\localhost.crt` → 安装证书 → 当前用户 → 受信任的根证书颁发机构 → 是。
 
-1. 在文件资源管理器中，找到项目目录下的 `certs\localhost.crt` 文件
-2. **双击**该文件
-3. 点击 **"安装证书"**
-4. 选择 **"当前用户"**，点"下一步"
-5. 选择 **"将所有的证书都放入下列存储"** → 点 **"浏览"**
-6. 选择 **"受信任的根证书颁发机构"** → 确定 → 下一步 → 完成
-7. 弹出安全警告时点 **"是"**
+**4. 在 Word 中加载插件（仅首次）**
 
-### 步骤四：在 Word 中加载插件
+Word → 文件 → 选项 → 信任中心 → 信任中心设置 → 受信任的加载项目录 → 粘贴项目文件夹路径 → 添加目录 → 勾选"在菜单中显示" → 确定 → 重启 Word。
 
-**4a. 启动本地服务器**（每次使用前都需要）
+### 每次启动
 
-打开命令提示符或 PowerShell，输入：
-
-```cmd
-cd "C:\Users\你的用户名\Claude Code\word-redactor"
-node server.js
-```
-
-看到 `✅ HTTPS 服务器已启动` 后，**保持此窗口开着**。
-
-**4b. 添加插件目录信任**（仅首次）
-
-1. 打开 Word，点击 **"文件"** → **"选项"**
-2. 左侧点 **"信任中心"** → 右侧点 **"信任中心设置"**
-3. 左侧点 **"受信任的加载项目录"**
-4. 在"目录 URL"输入项目文件夹路径，例如：
-   ```
-   C:\Users\你的用户名\Claude Code\word-redactor
-   ```
-5. 点 **"添加目录"**，勾选"在菜单中显示"，点 **"确定"**
-6. **完全关闭并重新打开 Word**
-
-**4c. 在 Word 中打开插件**
-
-1. 打开任意 `.docx` 文件
-2. 顶部菜单：**插入** → **加载项** → **我的加载项** → **共享文件夹**
-3. 找到 **"法律文件脱密工具"**，点击即可打开侧边栏
-
----
-
-## 4. 每次使用时启动
-
-每次打开 Word 使用插件前，需要先启动本地服务器。
+每次使用前，先在终端启动本地服务器：
 
 **Mac：**
 ```bash
-cd "/Users/你的用户名/Claude Code/word-redactor"
+cd "/path/to/word-redactor"
 node server.js
 ```
 
-**Windows（命令提示符）：**
+**Windows：**
 ```cmd
-cd "C:\Users\你的用户名\Claude Code\word-redactor"
+cd "C:\path\to\word-redactor"
 node server.js
 ```
 
-看到启动成功提示后，**保持该窗口开着**，再去打开 Word。
+保持终端窗口开着，再打开 Word。用完后按 `Ctrl+C` 停止服务器。
 
-关闭 Word 后，回到命令行窗口按 `Ctrl + C` 停止服务器。
+然后在 Word 中：**插入 → 加载项 → 我的加载项** → 选择**法律文件脱密工具**。
 
----
+### 占位符格式
 
-## 5. 四步工作流程
+| 类别 | 占位符 |
+|------|--------|
+| 人名 | `[人名A]`、`[人名B]` |
+| 公司/机构 | `[公司A]`、`[机构B]` |
+| 金额 | `[金额A]` |
+| 日期 | `[日期A]` |
+| 电话 | `[电话A]` |
+| 证件号 | `[证件号A]` |
+| 地址 | `[地址A]` |
+| 邮箱 | `[邮箱A]` |
+| 其他 | `[信息A]` |
 
-### 第一步：识别敏感信息
+相同原文在全文中始终对应同一个占位符。
 
-打开需要处理的文档，在侧边栏点击 **"1.识别"** 标签页。
+### 还原安全机制
 
-**自动识别：**
-- 点击 **"自动识别敏感信息"** 按钮
-- 插件自动扫描全文，识别手机号、身份证、邮箱、金额、日期、人名、公司名等
-- 识别结果显示在下方列表
+点击**"复制全文（含提示词）"**时，插件会在文本前自动附加提示词，要求 AI 原样保留所有 `[...]` 占位符。还原前自动检查占位符是否被 AI 篡改或翻译，并在发现问题时给出警告。
 
-> ⏱️ **大文档说明：**
-> - 约 150 页以上：AI 识别预计需要 2-4 分钟
-> - 约 250 页以上：AI 识别预计需要 5 分钟以上，建议取消勾选"启用 AI 识别"，改用正则+记忆库模式
-> - **首次启用 AI 识别**时，需要下载约 180MB 的模型文件（仅一次，之后缓存在本地）
+### 数据安全
 
-**手动补充：**
-- 在 Word 文档中用鼠标选中一段文字
-- 在侧边栏"手动标记"区域，点击 **"↺"** 刷新选中内容
-- 选择类别（人名/公司/金额/地址等），点击 **"添加标记"**
+- 零网络传输：文档内容和映射表始终在本地，不发送到任何服务器
+- 本地 AI 模型（Transformers.js）在浏览器端运行，首次需下载约 180MB，之后缓存在本机
+- 本地服务器仅绑定 `127.0.0.1`，局域网内其他设备无法访问
 
-**管理列表：**
-- 点击列表中的任意一项 → Word 文档自动跳转并高亮到该词
-- 点击右侧 **"×"** 删除不需要的标记
-- 点击 **"清空全部"** 重置（需点击两次确认）
-
-**记忆库：** 手动标记过的词会自动记住，下次扫描时自动匹配。
-
-**白名单：** 选中某词后点"加入白名单"，该词以后不再被识别为敏感信息。
-
----
-
-### 第二步：生成脱密文稿
-
-切换到 **"2.脱密"** 标签页。
-
-1. 查看"待替换项目"列表，确认无误
-2. 点击 **"生成脱密文稿（Redline）"**
-3. Word 文档进入**修订模式**：原文显示删除线，占位符（如 `[人名A]`）以绿色插入
-4. 顶部菜单 **"审阅"** → 逐条确认后，点 **"接受所有修订"** 得到干净的脱密版本
-
----
-
-### 第三步：导出并发给 AI
-
-切换到 **"3.导出"** 标签页。
-
-1. 点击 **"预览当前文档全文"** 查看脱密效果
-2. 点击 **"复制全文（含提示词）"** — 自动在文本前加入防篡改说明，防止 AI 修改占位符
-3. 将内容粘贴到 Claude、GPT 等 AI 工具，要求翻译/润色/分析
-
----
-
-### 第四步：还原真实内容
-
-切换到 **"4.还原"** 标签页。
-
-**方式一：在文档中直接还原（推荐）**
-1. 将 AI 生成的结果替换当前 Word 文档内容
-2. 点击 **"在文档中还原占位符"**
-3. 插件以修订模式将占位符替换回真实信息
-4. 审阅无误后接受所有修订即可
-
-**方式二：粘贴文本还原**
-1. 将 AI 的回复粘贴到"粘贴文本还原"区域
-2. 点击 **"还原文本中的占位符"**
-3. 点击 **"复制结果"** 使用
-
-**还原结果说明：**
-- ✅ 绿色 = 全部还原成功
-- ⚠️ 黄色 = 部分还原，请核查标 ⚠ 的项目（通常是 AI 将占位符翻译成了英文）
-
----
-
-## 6. 常见问题
-
-### Q：Word 中找不到插件 / "我的加载项"里没有显示
-
-- 确认服务器正在运行（命令行窗口有启动成功提示）
-- **Mac**：确认 `manifest.xml` 已复制到 `~/Library/Containers/com.microsoft.Word/Data/Documents/wef/` 目录
-- **Windows**：确认已在信任中心添加了项目目录，且勾选了"在菜单中显示"
-- 完全退出并重新启动 Word
-
-### Q：插件显示白屏或"无法连接"
-
-1. 检查服务器是否启动
-2. 检查证书是否已信任（在浏览器访问 `https://localhost:3000/taskpane.html`，若提示不安全则证书未信任）
-3. **Windows** 额外检查：防火墙是否拦截了 3000 端口（控制面板 → Windows Defender 防火墙 → 允许应用通过防火墙，添加 Node.js）
-
-### Q：AI 模型下载失败
-
-- 确认网络畅通，插件会自动尝试国内镜像源
-- 如仍失败，取消勾选"启用 AI 识别"，使用正则+记忆库模式（对格式化数据效果很好）
-- 模型下载成功后缓存在本地，后续无需重新下载
-
-### Q：还原时提示"未找到占位符"
-
-AI 可能将占位符翻译成了英文（如 `[人名A]` → `[Person A]`）。插件会尝试自动匹配，若无法自动修复，在 Word 的"查找和替换"中手动将英文变体改回中文占位符后再还原。建议复制时使用"含提示词"选项可大幅减少此问题。
-
-### Q：如何在多台电脑使用同一份映射表？
-
-在"1.识别" → "映射表" → **"导出 JSON"**，将文件发送到另一台电脑，再通过 **"导入 JSON"** 载入。导出文件包含所有敏感信息的对应关系，请妥善保管。
-
----
-
-## 7. 卸载方法
+### 卸载
 
 **Mac：**
 ```bash
 rm ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml
 ```
 
-**Windows：**
-1. Word → 文件 → 选项 → 信任中心 → 信任中心设置 → 受信任的加载项目录，删除对应目录
-2. 删除项目文件夹即可彻底卸载
-
----
-
-## 数据安全说明
-
-- **零网络传输**：文档内容、映射表、AI 模型均在本地处理，不发送到任何服务器
-- **AI 模型本地运行**：使用 Transformers.js 在浏览器端推理，模型缓存在本机
-- **映射表本地存储**：保存在浏览器 localStorage，不写入任何云端
-- **服务器只监听本机**：绑定 `127.0.0.1`，局域网内其他设备无法访问
+**Windows：** 在 Word 信任中心删除对应目录，然后删除项目文件夹即可。

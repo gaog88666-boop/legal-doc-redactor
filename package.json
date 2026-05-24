@@ -1,0 +1,15 @@
+{
+  "name": "word-redactor",
+  "version": "1.0.0",
+  "description": "法律文件脱密工具 - Word Add-in",
+  "main": "server.js",
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "office-addin-dev-certs": "^2.0.7"
+  }
+}

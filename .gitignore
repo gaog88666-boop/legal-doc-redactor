@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Local HTTPS certificates (each user generates their own)
+certs/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.local
+
+# Vercel
+.vercel

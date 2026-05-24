@@ -9,6 +9,12 @@
 
 A **local-first** Microsoft Word Add-in for redacting sensitive information from legal documents before sending them to AI tools (translation, proofreading, legal analysis). All data processing happens on your computer — nothing is uploaded to any server.
 
+### Screenshots
+
+| Chinese UI | English UI |
+|---|---|
+| ![Chinese UI](screenshots/screenshot-zh.png) | ![English UI](screenshots/screenshot-en.png) |
+
 ### How It Works
 
 1. **Detect** — Auto-scan the document with regex rules + local AI (NER model) to identify sensitive entities: names, companies, amounts, dates, phone numbers, ID numbers, addresses, emails
@@ -136,6 +142,12 @@ rm ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml
 ## 中文
 
 一款**本地运行**的 Microsoft Word 插件，用于在将法律文件发送给 AI 工具（翻译、润色、法律分析）之前，对敏感信息进行脱密处理。所有数据均在本地电脑处理，敏感信息绝不上传至任何服务器。
+
+### 截图
+
+| 中文界面 | 英文界面 |
+|---|---|
+| ![中文界面](screenshots/screenshot-zh.png) | ![英文界面](screenshots/screenshot-en.png) |
 
 ### 工作原理
 
